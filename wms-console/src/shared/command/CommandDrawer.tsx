@@ -72,6 +72,7 @@ export function CommandDrawer({
         {triggerLabel}
       </Button>
       <Modal
+        className="warehouse-command"
         title={title}
         open={open}
         onCancel={requestClose}
@@ -82,7 +83,9 @@ export function CommandDrawer({
         centered
         width={width}
         destroyOnHidden={false}
-        styles={{ body: { maxHeight: '70vh', overflow: 'auto' } }}
+        styles={{
+          body: { maxHeight: 'min(72dvh, 760px)', overflow: 'auto', overscrollBehavior: 'contain' },
+        }}
       >
         {hint ? <p className="command-dialog-hint">{hint}</p> : null}
         {busy ? <p role="status">正在提交，请等待服务端结果后再关闭。</p> : null}

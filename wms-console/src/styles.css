@@ -171,7 +171,7 @@ a:hover {
 
 .wms-search-form-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 16px;
   align-items: center;
 }
@@ -286,7 +286,7 @@ a:hover {
   padding: 8px;
 }
 
-@media (max-width: 1280px) {
+@media (max-width: 720px) {
   .wms-search-form-row {
     grid-template-columns: 1fr;
   }
@@ -326,5 +326,51 @@ a:hover {
   }
   .query-meta .ant-descriptions-item-label {
     width: 42%;
+  }
+}
+
+.wms-filter-info {
+  color: var(--muted);
+  margin-top: var(--space-1);
+  font-size: var(--type-13);
+  overflow-wrap: anywhere;
+}
+.warehouse-command .ant-modal-body {
+  padding: 4px;
+  scroll-padding: 12px;
+}
+.warehouse-command .command-dialog-hint {
+  padding: 12px;
+  background: var(--paper);
+  border-radius: var(--radius);
+  color: var(--muted);
+}
+.warehouse-command .ant-form-item-label label {
+  font-weight: 600;
+}
+.app-content .ant-table-tbody tr:focus-within > td.ant-table-cell {
+  background: var(--accent-bg);
+}
+.app-content .warehouse-cell-qty {
+  font-weight: 600;
+}
+.list-pager {
+  flex-wrap: wrap;
+}
+.list-pager-count {
+  color: var(--muted);
+  margin-right: auto;
+}
+@media (max-width: 720px) {
+  .wms-search-form-row {
+    gap: var(--space-1);
+  }
+  .warehouse-command .ant-btn,
+  .list-pager .ant-btn,
+  .wms-search-form-actions .ant-btn {
+    min-height: 44px;
+  }
+  .app-content .warehouse-cell-id {
+    max-width: 42vw;
   }
 }

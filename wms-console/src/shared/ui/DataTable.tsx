@@ -77,7 +77,7 @@ export function DataTable({
         size="small"
         sticky
         tableLayout="fixed"
-        scroll={{ x: 'max-content' }}
+        scroll={{ x: columns.reduce((total, column) => total + WIDTH[kindOf(column)], 0) }}
         pagination={false}
         rowKey={(row) => recordId(row) || field(row, 'skuId', 'lineId') || JSON.stringify(row)}
         dataSource={skeletonRows}
@@ -90,7 +90,7 @@ export function DataTable({
             title: column.label,
             width: WIDTH[kind],
             align: kind === 'qty' ? ('right' as const) : ('left' as const),
-            ellipsis: kind === 'id' || kind === 'name',
+            className: `warehouse-cell-${kind}`,
             fixed: kind === 'id' && column.key === 'id' ? ('left' as const) : undefined,
             render: (_: unknown, row: ItemRecord) => {
               if (loading && rows.length === 0) {
@@ -104,10 +104,7 @@ export function DataTable({
                   <span
                     style={{ display: 'inline-flex', alignItems: 'center', gap: 4, minWidth: 0 }}
                   >
-                    <Link
-                      to={href}
-                      style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
-                    >
+                    <Link to={href} style={{ overflowWrap: 'anywhere', whiteSpace: 'normal' }}>
                       {value || '打开单据'}
                     </Link>
                     {value ? (

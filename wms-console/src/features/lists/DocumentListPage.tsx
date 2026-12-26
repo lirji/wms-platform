@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Button, Card, Space, Tooltip } from 'antd';
 import { ReloadOutlined } from '@ant-design/icons';
-import { asOfMeta, nextCursorOf, withQuery } from '../../api/envelope';
+import { asOfMeta, field, qtyField, nextCursorOf, withQuery } from '../../api/envelope';
 import { CommandDrawer } from '../../shared/command/CommandDrawer';
 import { DataTable, type Column } from '../../shared/ui/DataTable';
 import { errorBanner } from '../../shared/ui/errorBanner';
@@ -99,8 +99,14 @@ export function DocumentListPage({
     if (!needle) {
       return rows;
     }
-    return rows.filter((row) => JSON.stringify(row).toLowerCase().includes(needle));
-  }, [query, rows]);
+    return rows.filter((row) =>
+      columns.some((column) => {
+        const keys = column.keys ?? [column.key];
+        const value = column.qty ? qtyField(row, ...keys) : field(row, ...keys);
+        return value.toLowerCase().includes(needle);
+      }),
+    );
+  }, [columns, query, rows]);
 
   function patch(next: Record<string, string | undefined>) {
     const merged = new URLSearchParams(search);
@@ -120,7 +126,7 @@ export function DocumentListPage({
       title={
         <WmsToolbar
           title={secondary ? title : '业务列表'}
-          count={loading ? undefined : String(visible.length)}
+          count={loading || error ? undefined : String(visible.length)}
           extra={
             secondary ? (
               actions
@@ -142,7 +148,13 @@ export function DocumentListPage({
         rows={visible}
         columns={columns}
         loading={loading}
-        emptyText={query ? '当前筛选没有匹配。清除筛选后重试。' : empty}
+        emptyText={
+          error
+            ? '列表读取失败，请刷新重试。'
+            : query
+              ? '当前筛选没有匹配。清除筛选后重试。'
+              : empty
+        }
         hrefFor={hrefFor}
         nextCursor={nextCursor}
         hasCursor={Boolean(cursor)}
@@ -198,7 +210,7 @@ export function DocumentListPage({
         asOf={meta?.asOf}
         lagSeconds={meta?.lagSeconds}
         stale={meta?.stale}
-        rowCount={loading ? '读取中' : String(rows.length)}
+        rowCount={loading ? '读取中' : error ? '不可用' : String(rows.length)}
       />
       {extra === 'tcc' ? (
         <StatusBanner
@@ -210,13 +222,14 @@ export function DocumentListPage({
       {error ? errorBanner(error) : null}
       <WmsSearchForm
         value={draft}
+        applied={query}
         onChange={setDraft}
-        onSearch={() => patch({ [queryKey]: draft.trim() || undefined, [cursorKey]: undefined })}
+        onSearch={() => patch({ [queryKey]: draft.trim() || undefined })}
         onReset={() => {
           setDraft('');
-          patch({ [queryKey]: undefined, [cursorKey]: undefined });
+          patch({ [queryKey]: undefined });
         }}
-        placeholder="筛选已返回字段，查询后写入地址栏"
+        placeholder={`本页筛选：${columns.map((column) => column.label).join('、')}`}
       />
       {list}
     </Space>
