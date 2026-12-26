@@ -49,11 +49,9 @@ export function HomePage() {
     inbound && !inbound.error && inbound.rows.length === 0
       ? '本仓暂无入库单，收货入口可从 PDA 打开。'
       : '',
-    stock && !stock.error && stock.rows.length === 0
-      ? '库存投影当前没有行，不把健康检查当成有货。'
-      : '',
+    stock && !stock.error && stock.rows.length === 0 ? '本仓暂无库存记录。' : '',
     jobs && !jobs.error && jobs.rows.length === 0 ? '没有正在跟踪的任务运行。' : '',
-    meta?.stale ? `库存查询陈旧，lagSeconds=${meta.lagSeconds}，写入仍由服务端重校验。` : '',
+    meta?.stale ? `库存数据已滞后 ${meta.lagSeconds} 秒，提交前请核对最新库存。` : '',
   ].filter(Boolean);
 
   return (
@@ -61,7 +59,7 @@ export function HomePage() {
       <PageHead
         eyebrow="作业总览"
         title="仓库工作台"
-        sub="先确认当前仓与实时队列。数字是接口返回的行数，不是页面写死的库存。"
+        sub="入库、出库和任务各显示前 8 条。指标按本次查询返回的记录数统计。"
         extra={
           <QueryMeta
             warehouseId={warehouseId}
@@ -73,19 +71,15 @@ export function HomePage() {
         }
       />
       {!ready ? (
-        <StatusBanner
-          kind="empty"
-          title="还没有可作业的仓库"
-          detail="顶栏会列出当前权限允许的仓；服务不可达时不会伪装成没有权限。"
-        />
+        <StatusBanner kind="empty" title="还没有可作业的仓库" detail="请在顶栏选择有权限的仓库。" />
       ) : null}
       {firstError ? errorBanner(firstError) : null}
-      <Row gutter={[12, 12]}>
+      <Row className="warehouse-summary" gutter={[12, 12]}>
         {[
           { label: '可访问仓', value: loading ? '…' : counts.warehouses, hint: '当前权限可见' },
           { label: 'SKU', value: loading ? '…' : counts.skus, hint: '企业主数据' },
           { label: '本仓库位', value: loading ? '…' : counts.locations, hint: '当前作业仓' },
-          { label: '库存行', value: loading ? '…' : counts.stock, hint: '投影行，非合计数量' },
+          { label: '库存行', value: loading ? '…' : counts.stock, hint: '按记录计数' },
           { label: '入库单', value: loading ? '…' : counts.inbound, hint: '本仓收货单据' },
           { label: '出库单', value: loading ? '…' : counts.outbound, hint: '本仓出库单据' },
         ].map((item) => (
@@ -98,15 +92,27 @@ export function HomePage() {
         ))}
       </Row>
       <Row gutter={[12, 12]}>
-        <Col xs={24} xl={8}>
+        <Col xs={24}>
           <Card
-            title="本仓入库"
-            extra={ready ? <Link to={`/w/${warehouseId}/inbound`}>打开列表</Link> : null}
+            title={
+              <>
+                本仓入库 <Typography.Text type="secondary">{counts.inbound}</Typography.Text>
+              </>
+            }
+            extra={
+              ready && inbound ? <Link to={`/w/${warehouseId}/inbound`}>查看全部入库</Link> : null
+            }
           >
             <DataTable
               rows={(inbound?.rows ?? []).slice(0, 8)}
               loading={loading && ready}
-              emptyText={ready ? `当前仓 ${warehouseId} 没有入库单` : '选仓后显示活队列'}
+              emptyText={
+                !ready
+                  ? '选仓后查看'
+                  : !inbound || inbound.error
+                    ? '当前无法查看入库记录'
+                    : '本仓暂无入库记录'
+              }
               hrefFor={(row) =>
                 ready ? `/w/${warehouseId}/inbound/${recordId(row, 'id', 'orderId')}` : undefined
               }
@@ -117,15 +123,29 @@ export function HomePage() {
             />
           </Card>
         </Col>
-        <Col xs={24} xl={8}>
+        <Col xs={24}>
           <Card
-            title="本仓出库"
-            extra={ready ? <Link to={`/w/${warehouseId}/fulfillment`}>打开列表</Link> : null}
+            title={
+              <>
+                本仓出库 <Typography.Text type="secondary">{counts.outbound}</Typography.Text>
+              </>
+            }
+            extra={
+              ready && outbound ? (
+                <Link to={`/w/${warehouseId}/fulfillment`}>查看全部出库</Link>
+              ) : null
+            }
           >
             <DataTable
               rows={(outbound?.rows ?? []).slice(0, 8)}
               loading={loading && ready}
-              emptyText={ready ? `当前仓 ${warehouseId} 没有出库单` : '选仓后显示活队列'}
+              emptyText={
+                !ready
+                  ? '选仓后查看'
+                  : !outbound || outbound.error
+                    ? '当前无法查看出库记录'
+                    : '本仓暂无出库记录'
+              }
               hrefFor={(row) => (ready ? `/w/${warehouseId}/outbound/${recordId(row)}` : undefined)}
               columns={[
                 { key: 'id', label: '单据', keys: ['id', 'orderId'] },
@@ -134,15 +154,25 @@ export function HomePage() {
             />
           </Card>
         </Col>
-        <Col xs={24} xl={8}>
+        <Col xs={24}>
           <Card
-            title="本仓任务"
-            extra={ready ? <Link to={`/w/${warehouseId}/jobs`}>打开列表</Link> : null}
+            title={
+              <>
+                本仓任务 <Typography.Text type="secondary">{counts.jobs}</Typography.Text>
+              </>
+            }
+            extra={ready && jobs ? <Link to={`/w/${warehouseId}/jobs`}>查看全部任务</Link> : null}
           >
             <DataTable
               rows={(jobs?.rows ?? []).slice(0, 8)}
               loading={loading && ready}
-              emptyText={ready ? `当前仓 ${warehouseId} 没有任务` : '选仓后显示活队列'}
+              emptyText={
+                !ready
+                  ? '选仓后查看'
+                  : !jobs || jobs.error
+                    ? '当前无法查看任务记录'
+                    : '本仓暂无任务记录'
+              }
               hrefFor={(row) => (ready ? `/w/${warehouseId}/jobs/${recordId(row)}` : undefined)}
               columns={[
                 { key: 'id', label: '任务', keys: ['id', 'jobId', 'run_key'] },
@@ -152,16 +182,10 @@ export function HomePage() {
           </Card>
         </Col>
       </Row>
-      <Card
-        title="本仓注意"
-        extra={<Typography.Text type="secondary">只陈述接口事实</Typography.Text>}
-      >
+      <Card title="本仓注意" extra={<Typography.Text type="secondary">当前仓库</Typography.Text>}>
         {loading ? <StatusBanner kind="loading" title="正在汇总本仓只读指标" /> : null}
-        {!loading && notes.length === 0 ? (
-          <EmptyState
-            title="没有需要单独提示的查询异常"
-            detail="单据行数见上方队列，不在这里写死待办清单。"
-          />
+        {ready && !firstError && !loading && notes.length === 0 ? (
+          <EmptyState title="没有需要单独提示的查询异常" detail="可从上方队列打开单据详情。" />
         ) : null}
         {!loading && notes.length > 0 ? (
           <List dataSource={notes} renderItem={(note) => <List.Item>{note}</List.Item>} />

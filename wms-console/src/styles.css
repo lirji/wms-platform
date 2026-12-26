@@ -291,3 +291,40 @@ a:hover {
     grid-template-columns: 1fr;
   }
 }
+
+.warehouse-summary .ant-card {
+  height: 100%;
+  border-color: var(--line);
+  box-shadow: 0 2px 6px #102c5006;
+}
+.warehouse-summary .ant-col:nth-last-child(-n + 2) .ant-card {
+  border-color: var(--accent-bg);
+  background: linear-gradient(120deg, var(--card), var(--accent-bg));
+}
+.warehouse-summary .ant-statistic-content {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.app-content .ant-table-cell {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.app-content .ant-card-head-title {
+  white-space: normal;
+}
+
+.page-head > div:has(.query-meta) {
+  max-width: 100%;
+}
+.query-meta .ant-descriptions-item-content {
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 767px) {
+  .page-head > div:has(.query-meta) {
+    width: 100%;
+  }
+  .query-meta .ant-descriptions-item-label {
+    width: 42%;
+  }
+}
