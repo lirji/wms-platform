@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { useCatalogPages } from './useCatalogPages';
 import { Link, useParams } from 'react-router-dom';
 import { Button, Card, Descriptions, Form, Input, Space } from 'antd';
 import { api, type ApiError } from '../../api/client';
@@ -77,7 +78,7 @@ function CatalogRecord({
       {loading ? <StatusBanner kind="loading" title="正在读取主数据" /> : null}
       {error ? errorBanner(error) : null}
       <Card title="资料">
-        <Descriptions size="small" column={2} items={items} />
+        <Descriptions size="small" column={{ xs: 1, sm: 2 }} items={items} />
       </Card>
       {extra}
     </Space>
@@ -86,6 +87,7 @@ function CatalogRecord({
 
 export function SkuDetailPage() {
   const { warehouseId = '', skuId = '' } = useParams();
+  const { suffix } = useCatalogPages(warehouseId);
   const { token } = useWorkspace();
   const [tick, setTick] = useState(0);
   const decoded = decodeURIComponent(skuId);
@@ -99,7 +101,7 @@ export function SkuDetailPage() {
 
   return (
     <CatalogRecord
-      backTo={`/w/${warehouseId}/catalog`}
+      backTo={`/w/${warehouseId}/catalog${suffix}`}
       title={`商品 ${decoded}`}
       status={field(record, 'state', 'status')}
       sub="详情含策略开关与当前策略版本单位。超过 200 个单位走列表接口，不在本页编造。"
@@ -200,6 +202,7 @@ export function SkuDetailPage() {
 
 export function LocationDetailPage() {
   const { warehouseId = '', locationId = '' } = useParams();
+  const { suffix } = useCatalogPages(warehouseId);
   const { token } = useWorkspace();
   const decoded = decodeURIComponent(locationId);
   const path =
@@ -253,7 +256,7 @@ export function LocationDetailPage() {
 
   return (
     <CatalogRecord
-      backTo={`/w/${warehouseId}/catalog`}
+      backTo={`/w/${warehouseId}/catalog${suffix}`}
       title={`库位 ${decoded}`}
       status={field(record, 'state', 'status')}
       sub="容量与门禁只读展示。没有公开写门禁接口，不会在页面发明关闭。"
@@ -299,6 +302,7 @@ export function LocationDetailPage() {
 
 export function LotDetailPage() {
   const { warehouseId = '', lotId = '' } = useParams();
+  const { suffix } = useCatalogPages(warehouseId);
   const { token } = useWorkspace();
   const decoded = decodeURIComponent(lotId);
   const path =
@@ -310,7 +314,7 @@ export function LotDetailPage() {
 
   return (
     <CatalogRecord
-      backTo={`/w/${warehouseId}/catalog`}
+      backTo={`/w/${warehouseId}/catalog${suffix}`}
       title={`批次 ${decoded}`}
       sub="仓级批次。无批次商品使用 NO_LOT，不会落本表。"
       loading={loading}

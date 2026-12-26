@@ -10,6 +10,38 @@ describe('CatalogPage', () => {
     vi.unstubAllGlobals();
   });
 
+  it('仅翻动商品并将游标带入详情', async () => {
+    const fetch = vi.fn(async (url: string) => {
+      const path = String(url);
+      const second = path.includes('cursor=sku-2');
+      return new Response(
+        JSON.stringify(
+          path.includes('/skus')
+            ? {
+                items: [{ id: second ? 'SKU-B' : 'SKU-A' }],
+                nextCursor: second ? null : 'sku-2',
+              }
+            : { items: [] },
+        ),
+      );
+    });
+    vi.stubGlobal('fetch', fetch);
+    render(
+      <AppProviders>
+        <MemoryRouter>
+          <WorkspaceProvider value={{ token: 't', warehouseId: 'WH-A', scopes: [] }}>
+            <CatalogPage />
+          </WorkspaceProvider>
+        </MemoryRouter>
+      </AppProviders>,
+    );
+    fireEvent.click(await screen.findByText('下一页'));
+    const link = (await screen.findByText('SKU-B')).closest('a');
+    expect(link?.getAttribute('href')).toContain('skus=sku-2');
+    expect(fetch.mock.calls.filter(([url]) => url.includes('/lots'))).toHaveLength(1);
+    fireEvent.click(screen.getByText('首页'));
+    expect(await screen.findByText('SKU-A')).toBeTruthy();
+  });
   it('shows 未绑定 when a standard lot has no produced or expiry instant', async () => {
     vi.stubGlobal(
       'fetch',

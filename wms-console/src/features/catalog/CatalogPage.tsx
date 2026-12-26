@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ReloadOutlined } from '@ant-design/icons';
 import { Button, Card, Dropdown, Form, Input, Select, Space, Tooltip } from 'antd';
 import { api } from '../../api/client';
-import { asOfMeta, pageItems, recordId, withQuery } from '../../api/envelope';
+import { asOfMeta, recordId } from '../../api/envelope';
 import { CommandCard } from '../../shared/command/CommandCard';
 import { CommandDrawer } from '../../shared/command/CommandDrawer';
 import { DataTable } from '../../shared/ui/DataTable';
@@ -10,25 +10,32 @@ import { errorBanner } from '../../shared/ui/errorBanner';
 import { PageHead } from '../../shared/ui/PageHead';
 import { QueryMeta } from '../../shared/ui/QueryMeta';
 import { WmsToolbar } from '../../shared/ui/WmsToolbar';
-import { useResource } from '../../shared/useResource';
+import { useCatalogList, useCatalogPages } from './useCatalogPages';
 import { useWorkspace } from '../../shell/WorkspaceContext';
 
 export function CatalogPage() {
   const { token, warehouseId, warehouseName } = useWorkspace();
   const ready = Boolean(warehouseId && warehouseId !== '_');
   const [tick, setTick] = useState(0);
-  const paths = [
-    '/api/wms/v1/skus',
+  const pages = useCatalogPages(warehouseId);
+  const sku = useCatalogList(token, 'skus', '/api/wms/v1/skus', tick, pages);
+  const location = useCatalogList(
+    token,
+    'locations',
     ready ? `/api/wms/v1/warehouses/${warehouseId}/locations` : '',
+    tick,
+    pages,
+  );
+  const lot = useCatalogList(
+    token,
+    'lots',
     ready ? `/api/wms/v1/warehouses/${warehouseId}/lots` : '',
-  ]
-    .filter(Boolean)
-    .map((path) => withQuery(path, { limit: '20' }));
-  const { payloads, error, loading } = useResource(token, paths, tick);
-  const meta = payloads[0] ? asOfMeta(payloads[0]) : null;
-  const skus = payloads[0] ? pageItems(payloads[0]) : [];
-  const locations = payloads[1] ? pageItems(payloads[1]) : [];
-  const lots = payloads[2] ? pageItems(payloads[2]) : [];
+    tick,
+    pages,
+  );
+  const meta = sku.payloads[0] ? asOfMeta(sku.payloads[0]) : null;
+  const loading = sku.loading || location.loading || lot.loading;
+  const error = sku.error || location.error || lot.error;
   const reload = () => setTick((current) => current + 1);
 
   return (
@@ -36,7 +43,7 @@ export function CatalogPage() {
       <PageHead
         eyebrow={warehouseName || warehouseId || '未选仓'}
         title="商品 / 库位"
-        sub="主数据来自库存服务。点标识打开详情。新建仓库后须获得该仓权限才能选仓。"
+        sub="商品、库位和批次分别翻页，每页最多 20 条。点击标识查看详情。"
         extra={
           <div className="list-toolbar">
             <CommandDrawer
@@ -358,21 +365,36 @@ export function CatalogPage() {
         asOf={meta?.asOf}
         lagSeconds={meta?.lagSeconds}
         stale={meta?.stale}
-        rowCount={loading ? '读取中' : String(skus.length + locations.length + lots.length)}
+        rowCount={
+          loading
+            ? '读取中'
+            : error
+              ? '不可用'
+              : String(sku.rows.length + location.rows.length + lot.rows.length)
+        }
       />
-      {error ? errorBanner(error) : null}
+
       <Card
-        title={<WmsToolbar title="商品" count={loading ? undefined : String(skus.length)} />}
+        title={
+          <WmsToolbar
+            title="商品"
+            count={sku.loading || sku.error ? undefined : String(sku.rows.length)}
+          />
+        }
         size="small"
       >
+        {sku.error ? errorBanner(sku.error) : null}
         <DataTable
           caption="商品"
-          rows={skus}
-          loading={loading}
-          emptyText="当前没有商品"
+          rows={sku.rows}
+          {...sku.pager}
+          loading={sku.loading}
+          emptyText={sku.error ? '商品读取失败' : '当前没有商品'}
           hrefFor={(row) => {
             const id = recordId(row);
-            return id ? `/w/${warehouseId}/catalog/skus/${encodeURIComponent(id)}` : undefined;
+            return id
+              ? `/w/${warehouseId}/catalog/skus/${encodeURIComponent(id)}${pages.suffix}`
+              : undefined;
           }}
           columns={[
             { key: 'id', label: 'SKU', keys: ['id', 'skuId'], kind: 'id', copyKind: 'SKU' },
@@ -388,17 +410,28 @@ export function CatalogPage() {
         />
       </Card>
       <Card
-        title={<WmsToolbar title="库位" count={loading ? undefined : String(locations.length)} />}
+        title={
+          <WmsToolbar
+            title="库位"
+            count={location.loading || location.error ? undefined : String(location.rows.length)}
+          />
+        }
         size="small"
       >
+        {location.error ? errorBanner(location.error) : null}
         <DataTable
           caption="库位"
-          rows={locations}
-          loading={loading}
-          emptyText={ready ? `当前仓 ${warehouseId} 没有库位` : '尚未选仓'}
+          rows={location.rows}
+          {...location.pager}
+          loading={location.loading}
+          emptyText={
+            location.error ? '库位读取失败' : ready ? `当前仓 ${warehouseId} 没有库位` : '尚未选仓'
+          }
           hrefFor={(row) => {
             const id = recordId(row);
-            return id ? `/w/${warehouseId}/catalog/locations/${encodeURIComponent(id)}` : undefined;
+            return id
+              ? `/w/${warehouseId}/catalog/locations/${encodeURIComponent(id)}${pages.suffix}`
+              : undefined;
           }}
           columns={[
             { key: 'id', label: '库位', keys: ['id', 'locationId'], kind: 'id', copyKind: '库位' },
@@ -410,17 +443,28 @@ export function CatalogPage() {
         />
       </Card>
       <Card
-        title={<WmsToolbar title="批次" count={loading ? undefined : String(lots.length)} />}
+        title={
+          <WmsToolbar
+            title="批次"
+            count={lot.loading || lot.error ? undefined : String(lot.rows.length)}
+          />
+        }
         size="small"
       >
+        {lot.error ? errorBanner(lot.error) : null}
         <DataTable
           caption="批次"
-          rows={lots}
-          loading={loading}
-          emptyText={ready ? `当前仓 ${warehouseId} 没有批次` : '尚未选仓'}
+          rows={lot.rows}
+          {...lot.pager}
+          loading={lot.loading}
+          emptyText={
+            lot.error ? '批次读取失败' : ready ? `当前仓 ${warehouseId} 没有批次` : '尚未选仓'
+          }
           hrefFor={(row) => {
             const id = recordId(row);
-            return id ? `/w/${warehouseId}/catalog/lots/${encodeURIComponent(id)}` : undefined;
+            return id
+              ? `/w/${warehouseId}/catalog/lots/${encodeURIComponent(id)}${pages.suffix}`
+              : undefined;
           }}
           columns={[
             { key: 'id', label: '批次', keys: ['id', 'lotId'], kind: 'id', copyKind: '批次' },
