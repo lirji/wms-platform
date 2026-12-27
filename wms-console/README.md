@@ -24,3 +24,9 @@ npm run dev
 登录后仓上下文在 URL：`/w/:warehouseId/...`。PDA 收货为 `/pda/:warehouseId/receive`。旧路径会重定向。架构见 `docs/design/console-frontend/FRONTEND_ARCHITECTURE.md`。provision 会给 `wms-ops` / `wms-wh-a` / `wms-wh-b` 写入 OpenAPI 作业 scope；已登录会话必须重新登录才能拿到新 JWT。顶栏展示仓范围与权限名，不展示 access_token。401 是会话过期，不是权限不足。
 
 数量始终按字符串输入和显示，不在浏览器做发运量浮点运算。202 只表示已受理；库存同步看 `stockSyncStatus`。
+
+### 本机 Casdoor 登录性能
+
+仅当 issuer 为 `http://localhost:8000` 且 client ID 为 `wms-platform` 时，客户端使用 `src/auth/oidc.ts` 中的公开端点。进入登录和回调换码各省一次发现请求。其他身份提供方和中央认证客户端保持动态发现。授权码、PKCE、密钥轮换与业务权限检查沿用原流程。页面内复用客户端实例，跨页面不缓存用户权限。
+
+升级本机 Casdoor 时先比对 `/.well-known/openid-configuration` 的 issuer、授权、换码、用户信息、JWKS 和退出地址。使用 auth-platform 的 `deploy/casdoor-wms-latency.mjs` 验证真实登录。若端点发生变化，更新对应配置和测试后重新构建，或回退该提交恢复动态发现。不能将任意外部提供方映射到此本机地址。
